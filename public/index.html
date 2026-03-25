@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pay Track – UPI Spending Analytics</title>
+    <meta name="description" content="Pay Track: Premium UPI spending analytics with real-time insights and beautiful charts.">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<!-- Firebase Auth SDK (loaded early for auth gate) -->
+<script src="https://www.gstatic.com/firebasejs/10.1.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.1.0/firebase-auth-compat.js"></script>
+<script>
+  try {
+    const _cfg = {
+      apiKey: "AIzaSyAGWiR0cTAlvS1sSCoxUGoxiTVvPckRctk",
+      authDomain: "falconx-d11b1.firebaseapp.com",
+      projectId: "falconx-d11b1",
+      storageBucket: "falconx-d11b1.firebasestorage.app",
+      messagingSenderId: "81541249221",
+      appId: "1:81541249221:web:ff71c12b4171613f5f58ac"
+    };
+    if (!firebase.apps.length) firebase.initializeApp(_cfg);
+  } catch (e) {
+    console.warn("Firebase init skipped:", e);
+  }
+</script>
+<!-- Dashboard access is now direct (no login required) -->
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="logo">
+                <span class="logo-icon">💜</span>
+                <h1>Pay Track</h1>
+            </div>
+            <nav id="sidebar-nav">
+                <a href="#" data-section="dashboard" class="active">📊 Dashboard</a>
+                <a href="#" data-section="transactions">📋 Transactions</a>
+                <a href="#" data-section="insights">🔍 Insights</a>
+                <a href="#" data-section="goals">🎯 Goal Tracker</a>
+            </nav>
+        </aside>
+        
+        <main class="content">
+            <header>
+                <div class="header-info">
+                    <h2>Welcome back, User</h2>
+                    <p>Track your daily UPI expenses seamlessly.</p>
+                </div>
+                <div class="header-actions">
+                    <div class="filter-toggles" id="time-filter">
+                        <button class="filter-btn active" data-range="all">All Time</button>
+                        <button class="filter-btn" data-range="daily">Daily</button>
+                        <button class="filter-btn" data-range="monthly">Monthly</button>
+                        <button class="filter-btn" data-range="yearly">Yearly</button>
+                    </div>
+                    <button id="refresh-data" class="btn-refresh">🔄 Refresh</button>
+                    <a id="logout-btn" href="#" class="user-profile" title="Logout"
+                       onclick="sessionStorage.removeItem('pt_auth'); firebase.auth().signOut().finally(()=>{window.location.href='/login.html';});"
+                       style="text-decoration:none; font-size:1.1rem;">🔓</a>
+                </div>
+            </header>
+            
+            <div id="section-dashboard" class="nav-section">
+                <section class="stats-overview">
+                    <div class="stat-card">
+                        <h3>Total Spent (Oct 2024)</h3>
+                        <p class="stat-value" id="total-spent">₹0.00</p>
+                        <span class="stat-change negative">↑ 12% from last month</span>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Avg. Transaction</h3>
+                        <p class="stat-value" id="avg-txn">₹0.00</p>
+                        <span class="stat-change positive">↓ 5% from last month</span>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Total Transactions</h3>
+                        <p class="stat-value" id="total-txns">0</p>
+                        <span class="stat-change">Across all banks</span>
+                    </div>
+                </section>
+                
+                <section class="charts-section">
+                    <div class="chart-container">
+                        <h3>Spending by Category</h3>
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <h3>Weekly Trend</h3>
+                        <canvas id="trendChart"></canvas>
+                    </div>
+                </section>
+
+                <!-- Category Filter Pills -->
+                <section class="recent-transactions" style="margin-bottom:1.5rem;">
+                    <div class="section-header" style="margin-bottom:1rem;">
+                        <h3>Filter by Category</h3>
+                        <span style="color:var(--text-secondary);font-size:0.85rem;">Click a pill to drill into that category</span>
+                    </div>
+                    <div id="category-pills" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+                    <div id="category-drill-container" style="margin-top:1.5rem;display:none;">
+                        <canvas id="categoryDrillChart" height="80"></canvas>
+                    </div>
+                </section>
+                
+                <section class="recent-transactions">
+                    <div class="section-header">
+                        <h3>Recent Transactions</h3>
+                        <a href="#" class="view-all">View All</a>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Date & Time</th>
+                                    <th>Category</th>
+                                    <th>Type</th>
+                                    <th>Bank</th>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="txn-table-body">
+                                <!-- Transactions will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+
+            <div id="section-transactions" class="nav-section" style="display:none">
+                <section class="recent-transactions">
+                    <h3>Full Transaction History</h3>
+                    <p style="color:var(--text-secondary); margin: 1rem 0;">Detailed view of all your UPI payments.</p>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Date & Time</th>
+                                    <th>Category</th>
+                                    <th>Type</th>
+                                    <th>Bank</th>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="full-txn-table-body">
+                                <!-- Full History -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+
+            <div id="section-insights" class="nav-section" style="display:none">
+                <section class="stats-overview">
+                    <div class="stat-card">
+                        <h3>Overall Success Rate</h3>
+                        <p class="stat-value" id="insight-success-rate">0%</p>
+                        <span class="stat-change">Across 250k+ transactions</span>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Market Volume</h3>
+                        <p class="stat-value" id="insight-total-volume">₹0</p>
+                        <span class="stat-change">Total dataset value</span>
+                    </div>
+                </section>
+
+                <section class="charts-section">
+                    <div class="chart-container">
+                        <h3>Bank Market Share (Top 5)</h3>
+                        <canvas id="bankShareChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <h3>Peak Transaction Hours</h3>
+                        <canvas id="peakHoursChart"></canvas>
+                    </div>
+                </section>
+
+                <section class="charts-section">
+                    <div class="chart-container">
+                        <h3>Fraud Rate by Device</h3>
+                        <canvas id="fraudDeviceChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <h3>Age Group Participation</h3>
+                        <canvas id="ageGroupChart"></canvas>
+                    </div>
+                </section>
+            </div>
+
+            <!-- ============ GOALS SECTION ============ -->
+            <div id="section-goals" class="nav-section" style="display:none">
+                <section class="recent-transactions">
+                    <h3 style="margin-bottom:0.5rem;">🎯 Monthly Spending Goals</h3>
+                    <p style="color:var(--text-secondary);margin-bottom:1.5rem;font-size:0.9rem;">Set a daily spending limit. Each day turns green when you stay within budget — like a streak tracker.</p>
+
+                    <!-- Goal setup -->
+                    <div style="display:flex;flex-wrap:wrap;gap:1rem;margin-bottom:2rem;align-items:flex-end;">
+                        <div>
+                            <label style="font-size:0.85rem;font-weight:600;color:var(--text-primary);display:block;margin-bottom:6px;">Daily Budget (₹)</label>
+                            <input type="number" id="goal-amount" placeholder="e.g. 500" min="1"
+                                style="padding:10px 14px;border:1.5px solid var(--border);border-radius:12px;font-size:1rem;outline:none;width:160px;">
+                        </div>
+                        <div>
+                            <label style="font-size:0.85rem;font-weight:600;color:var(--text-primary);display:block;margin-bottom:6px;">Category</label>
+                            <select id="goal-category"
+                                style="padding:10px 14px;border:1.5px solid var(--border);border-radius:12px;font-size:1rem;outline:none;background:#fff;">
+                                <option value="all">All Categories</option>
+                                <option value="Food">Food</option>
+                                <option value="Grocery">Grocery</option>
+                                <option value="Shopping">Shopping</option>
+                                <option value="Transport">Transport</option>
+                                <option value="Entertainment">Entertainment</option>
+                                <option value="Healthcare">Healthcare</option>
+                                <option value="Fuel">Fuel</option>
+                                <option value="Utilities">Utilities</option>
+                            </select>
+                        </div>
+                        <button id="save-goal-btn"
+                            style="padding:10px 22px;background:linear-gradient(90deg,#5A3E85,#7B5FB0);color:#fff;border:none;border-radius:12px;font-weight:700;cursor:pointer;font-size:0.95rem;">
+                            Set Goal
+                        </button>
+                    </div>
+
+                    <!-- Activity Grid -->
+                    <div id="goal-grid-wrap">
+                        <div style="font-size:0.85rem;font-weight:600;color:var(--text-secondary);margin-bottom:10px;">October 2024 – Daily Activity</div>
+                        <div id="goal-grid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;max-width:420px;"></div>
+                        <div style="display:flex;align-items:center;gap:16px;margin-top:14px;font-size:0.8rem;color:var(--text-secondary);">
+                            <span><span style="display:inline-block;width:14px;height:14px;border-radius:4px;background:#22c55e;vertical-align:middle;margin-right:4px;"></span>Under budget</span>
+                            <span><span style="display:inline-block;width:14px;height:14px;border-radius:4px;background:#ef4444;vertical-align:middle;margin-right:4px;"></span>Over budget</span>
+                            <span><span style="display:inline-block;width:14px;height:14px;border-radius:4px;background:#e2e8f0;vertical-align:middle;margin-right:4px;"></span>No transactions</span>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Firebase SDK Compat (Firestore + Analytics — Auth already loaded above) -->
+    <script src="https://www.gstatic.com/firebasejs/10.1.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.1.0/firebase-analytics-compat.js"></script>
+    
+    <!-- Local Data Files -->
+    <script src="js/firebase-config.js"></script>
+    <script src="js/sample-data.js"></script>
+    <script src="js/advanced-insights.js"></script>
+    
+    <!-- Main Application -->
+    <script src="js/app.js"></script>
+</body>
+</html>

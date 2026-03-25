@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pay Track – Sign In</title>
+    <meta name="description" content="Sign in to Pay Track – your premium UPI spending analytics dashboard.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; font-family:'Inter',sans-serif; }
+        :root {
+            --pd:#5A3E85; --pm:#6A4C93; --pl:#7B5FB0;
+            --glow:rgba(106,76,147,0.35);
+            --tp:#1A194D; --ts:#718096;
+            --card:rgba(255,255,255,0.93); --inp:#F4F7FE; --brd:#E2E8F0;
+            --ok:#01b574; --err:#ee5d50;
+        }
+        body {
+            min-height:100vh; display:flex; align-items:center; justify-content:center;
+            background:linear-gradient(135deg,#3D2B6B 0%,#5A3E85 40%,#7B5FB0 75%,#A78BCC 100%);
+            overflow:hidden; position:relative;
+        }
+        body::before, body::after {
+            content:''; position:absolute; border-radius:50%;
+            filter:blur(80px); opacity:0.3;
+            animation:float 8s ease-in-out infinite alternate;
+        }
+        body::before { width:500px;height:500px;background:#5A3E85;top:-150px;left:-150px; }
+        body::after  { width:400px;height:400px;background:#7B5FB0;bottom:-100px;right:-100px;animation-delay:-4s; }
+        @keyframes float { from{transform:translate(0,0) scale(1)} to{transform:translate(30px,20px) scale(1.1)} }
+
+        .login-card {
+            background:var(--card); backdrop-filter:blur(20px);
+            border-radius:30px; padding:3rem 2.5rem;
+            width:100%; max-width:430px;
+            box-shadow:0 30px 80px rgba(58,40,100,0.4), 0 0 0 1px rgba(255,255,255,0.2);
+            position:relative; z-index:10;
+            animation:slideUp 0.6s cubic-bezier(0.16,1,0.3,1) both;
+        }
+        @keyframes slideUp { from{opacity:0;transform:translateY(40px)} to{opacity:1;transform:translateY(0)} }
+
+        .brand { text-align:center; margin-bottom:2rem; }
+        .brand-icon {
+            width:72px; height:72px;
+            background:linear-gradient(135deg,var(--pd),var(--pl));
+            border-radius:22px; display:inline-flex; align-items:center;
+            justify-content:center; font-size:2rem; margin-bottom:1rem;
+            box-shadow:0 12px 35px var(--glow); transition:transform .3s ease;
+        }
+        .brand-icon:hover { transform:scale(1.05) rotate(-3deg); }
+        .brand h1 { font-size:2rem; font-weight:800; color:var(--tp); letter-spacing:-0.5px; }
+        .brand h1 span {
+            background:linear-gradient(90deg,var(--pd),var(--pl));
+            -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+        }
+        .brand p { color:var(--ts); margin-top:6px; font-size:0.9rem; }
+
+        .tabs { display:flex; gap:4px; background:#F4F7FE; border-radius:12px; padding:4px; margin-bottom:1.5rem; }
+        .tab-btn {
+            flex:1; padding:9px; border:none; border-radius:9px; font-weight:600;
+            font-size:0.85rem; cursor:pointer; background:transparent; color:var(--ts);
+            transition:all .25s ease;
+        }
+        .tab-btn.active { background:#fff; color:var(--pm); box-shadow:0 2px 8px rgba(0,0,0,0.06); }
+
+        .form-group { margin-bottom:1.1rem; }
+        label { display:block; font-size:0.83rem; font-weight:600; color:var(--tp); margin-bottom:6px; }
+        .input-wrap { position:relative; }
+        .input-icon { position:absolute; left:14px; top:50%; transform:translateY(-50%); font-size:1rem; pointer-events:none; }
+        input[type="email"], input[type="password"] {
+            width:100%; padding:13px 13px 13px 42px;
+            background:var(--inp); border:1.5px solid var(--brd);
+            border-radius:13px; font-size:0.93rem; color:var(--tp);
+            transition:all .25s ease; outline:none;
+        }
+        input:focus { border-color:var(--pm); background:#fff; box-shadow:0 0 0 4px rgba(106,76,147,0.12); }
+
+        .row-opts { display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem; font-size:0.83rem; }
+        .chk { display:flex; align-items:center; gap:7px; color:var(--ts); cursor:pointer; }
+        input[type="checkbox"] { accent-color:var(--pm); width:15px; height:15px; }
+        .forgot { color:var(--pm); text-decoration:none; font-weight:600; transition:opacity .2s; }
+        .forgot:hover { opacity:.7; }
+
+        .btn-main {
+            width:100%; padding:14px;
+            background:linear-gradient(90deg,var(--pd),var(--pl));
+            color:#fff; border:none; border-radius:13px; font-size:0.97rem;
+            font-weight:700; cursor:pointer; transition:all .3s ease;
+            box-shadow:0 8px 25px var(--glow); letter-spacing:.2px;
+        }
+        .btn-main:hover  { transform:translateY(-2px); box-shadow:0 12px 35px rgba(106,76,147,.45); }
+        .btn-main:active { transform:translateY(0); }
+        .btn-main:disabled { opacity:.65; cursor:not-allowed; transform:none; }
+
+        .divider { display:flex; align-items:center; gap:10px; margin:1.2rem 0; color:var(--ts); font-size:0.78rem; }
+        .divider::before, .divider::after { content:''; flex:1; height:1px; background:var(--brd); }
+
+        .btn-demo {
+            width:100%; padding:13px; background:transparent; border:1.5px solid var(--brd);
+            border-radius:13px; font-size:.92rem; font-weight:600; color:var(--tp);
+            cursor:pointer; transition:all .25s ease;
+        }
+        .btn-demo:hover { border-color:var(--pm); color:var(--pm); background:rgba(106,76,147,.05); }
+
+        .msg {
+            padding:10px 14px; border-radius:10px; font-size:0.83rem;
+            font-weight:500; margin-bottom:1rem; display:none;
+        }
+        .msg.err { background:rgba(238,93,80,.1); color:var(--err); display:block; }
+        .msg.ok  { background:rgba(1,181,116,.1);  color:var(--ok);  display:block; }
+
+        .footer-note { text-align:center; margin-top:1.2rem; font-size:0.8rem; color:var(--ts); }
+        .footer-note a { color:var(--pm); font-weight:600; text-decoration:none; }
+    </style>
+</head>
+<body>
+
+<!-- Firebase Auth SDK (Compat) -->
+<script src="https://www.gstatic.com/firebasejs/10.1.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.1.0/firebase-auth-compat.js"></script>
+<script>
+  try {
+    // Init Firebase
+    const _cfg = {
+      apiKey: "AIzaSyAGWiR0cTAlvS1sSCoxUGoxiTVvPckRctk",
+      authDomain: "falconx-d11b1.firebaseapp.com",
+      projectId: "falconx-d11b1",
+      storageBucket: "falconx-d11b1.firebasestorage.app",
+      messagingSenderId: "81541249221",
+      appId: "1:81541249221:web:ff71c12b4171613f5f58ac"
+    };
+    if (!firebase.apps.length) firebase.initializeApp(_cfg);
+
+    // If already logged in, go straight to dashboard
+    firebase.auth().onAuthStateChanged(user => {
+      if (user) window.location.replace('/');
+    });
+  } catch (e) {
+    console.warn("Firebase initialization skipped or failed:", e);
+  }
+</script>
+
+<div class="login-card">
+    <div class="brand">
+        <div class="brand-icon">💜</div>
+        <h1><span>Pay</span> Track</h1>
+        <p>Premium UPI spending analytics</p>
+    </div>
+
+    <!-- Tab switcher: Sign In / Sign Up -->
+    <div class="tabs">
+        <button class="tab-btn active" id="tab-signin" onclick="switchTab('signin')">Sign In</button>
+        <button class="tab-btn" id="tab-signup" onclick="switchTab('signup')">Create Account</button>
+    </div>
+
+    <div id="msg-box" class="msg" role="alert"></div>
+
+    <form id="auth-form" novalidate>
+        <div class="form-group">
+            <label for="email">Email Address</label>
+            <div class="input-wrap">
+                <span class="input-icon">✉️</span>
+                <input type="email" id="email" placeholder="you@example.com" autocomplete="email" required>
+            </div>
+        </div>
+        <div class="form-group">
+            <label for="password">Password</label>
+            <div class="input-wrap">
+                <span class="input-icon">🔑</span>
+                <input type="password" id="password" placeholder="Min. 6 characters" autocomplete="current-password" required>
+            </div>
+        </div>
+
+        <div class="row-opts" id="remember-row">
+            <label class="chk"><input type="checkbox" id="remember"> Remember me</label>
+            <a href="#" class="forgot" id="forgot-link">Forgot password?</a>
+        </div>
+
+
+
+        <button type="submit" class="btn-main" id="auth-btn" style="margin-top:1.2rem;">Sign In →</button>
+    </form>
+
+
+
+    <p class="footer-note" id="switch-hint">
+        Don't have an account? <a href="#" onclick="switchTab('signup')">Create one free →</a>
+    </p>
+</div>
+
+<script>
+  let mode = 'signin'; // 'signin' | 'signup'
+  const msgBox   = document.getElementById('msg-box');
+  const authBtn  = document.getElementById('auth-btn');
+  const form     = document.getElementById('auth-form');
+  const forgotLn = document.getElementById('forgot-link');
+
+  function showMsg(text, type) {
+    msgBox.textContent = text;
+    msgBox.className = `msg ${type}`;
+  }
+  function clearMsg() { msgBox.className = 'msg'; msgBox.textContent = ''; }
+
+  function switchTab(m) {
+    mode = m;
+    clearMsg();
+    document.getElementById('tab-signin').classList.toggle('active', m === 'signin');
+    document.getElementById('tab-signup').classList.toggle('active', m === 'signup');
+    authBtn.textContent = m === 'signin' ? 'Sign In →' : 'Create Account →';
+    document.getElementById('remember-row').style.display = m === 'signin' ? 'flex' : 'none';
+    document.getElementById('switch-hint').innerHTML = m === 'signin'
+      ? `Don't have an account? <a href="#" onclick="switchTab('signup')">Create one free →</a>`
+      : `Already have an account? <a href="#" onclick="switchTab('signin')">Sign in →</a>`;
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    clearMsg();
+    const email = document.getElementById('email').value.trim();
+    const pass  = document.getElementById('password').value;
+    if (!email || !pass) { showMsg('Please fill in all fields.', 'err'); return; }
+    if (pass.length < 6) { showMsg('Password must be at least 6 characters.', 'err'); return; }
+
+    authBtn.disabled = true;
+    authBtn.textContent = 'Please wait…';
+
+    try {
+      if (mode === 'signin') {
+        if (!firebase.auth) throw new Error("Firebase Auth service unavailable.");
+        await firebase.auth().signInWithEmailAndPassword(email, pass);
+        showMsg('✅ Signed in! Redirecting…', 'ok');
+      } else {
+        if (!firebase.auth) throw new Error("Firebase Auth service unavailable.");
+        await firebase.auth().createUserWithEmailAndPassword(email, pass);
+        showMsg('✅ Account created! Redirecting…', 'ok');
+      }
+      // onAuthStateChanged will redirect automatically
+    } catch (err) {
+      const msgs = {
+        'auth/configuration-not-found': '⚠️ Firebase config issue. Use demo credentials or Demo button.',
+        'auth/user-not-found': '❌ No account found. Try creating one.',
+        'auth/wrong-password':  '❌ Incorrect password.',
+        'auth/email-already-in-use': '❌ Email already registered. Sign in instead.',
+        'auth/invalid-email':   '❌ Invalid email address.',
+        'auth/weak-password':   '❌ Password too weak (min 6 chars).',
+        'auth/too-many-requests': '⚠️ Too many attempts. Try again later.',
+        'auth/network-request-failed': '⚠️ Network error. Check connection.',
+      };
+      showMsg(msgs[err.code] || `❌ ${err.message}`, 'err');
+      authBtn.disabled = false;
+      authBtn.textContent = mode === 'signin' ? 'Sign In →' : 'Create Account →';
+    }
+  });
+
+  // Forgot password
+  forgotLn.addEventListener('click', async (e) => {
+    e.preventDefault();
+    const email = document.getElementById('email').value.trim();
+    if (!email) { showMsg('Enter your email first.', 'err'); return; }
+    try {
+      if (!firebase.auth) throw new Error("Firebase Auth service unavailable.");
+      await firebase.auth().sendPasswordResetEmail(email);
+      showMsg('📧 Reset email sent! Check your inbox.', 'ok');
+    } catch (err) {
+      showMsg(`❌ ${err.message}`, 'err');
+    }
+  });
+
+  // Demo button – bypasses auth using sessionStorage flag
+  document.getElementById('demo-btn').addEventListener('click', () => {
+    sessionStorage.setItem('pt_auth', 'demo');
+    window.location.href = '/';
+  });
+</script>
+</body>
+</html>

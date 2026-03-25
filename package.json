@@ -1,0 +1,20 @@
+{
+  "name": "falconx",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "insights": "node scripts/generate_insights.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "csv-parser": "^3.2.0",
+    "express": "^4.18.2",
+    "firebase": "^11.0.0"
+  }
+}
